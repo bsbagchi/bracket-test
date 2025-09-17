@@ -35,6 +35,10 @@ export default function SingleEliminationTournament() {
   const [winner, setWinner] = useState<Player | null>(null);
   const [isClient, setIsClient] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
+  const [panX, setPanX] = useState(0);
+  const [panY, setPanY] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
 
   // Dummy data for the tournament
   const dummyData: TournamentData = {
@@ -50,12 +54,13 @@ export default function SingleEliminationTournament() {
     ]
   };
 
-  // Static bracket for testing
+  // Static bracket for testing - 8 player single elimination
   const staticBracket: GLootMatch[] = [
+    // Round 1 - Quarterfinals (4 matches)
     {
       id: 1,
       name: 'Match 1',
-      nextMatchId: 3,
+      nextMatchId: 5,
       tournamentRoundText: '1',
       startTime: '2024-01-01',
       state: 'SCHEDULED',
@@ -67,7 +72,7 @@ export default function SingleEliminationTournament() {
     {
       id: 2,
       name: 'Match 2',
-      nextMatchId: 3,
+      nextMatchId: 5,
       tournamentRoundText: '1',
       startTime: '2024-01-01',
       state: 'SCHEDULED',
@@ -78,12 +83,65 @@ export default function SingleEliminationTournament() {
     },
     {
       id: 3,
-      name: 'Final',
-      nextMatchId: null,
+      name: 'Match 3',
+      nextMatchId: 6,
+      tournamentRoundText: '1',
+      startTime: '2024-01-01',
+      state: 'SCHEDULED',
+      participants: [
+        { id: '5', resultText: null, isWinner: false, status: null, name: 'Eve' },
+        { id: '6', resultText: null, isWinner: false, status: null, name: 'Frank' }
+      ]
+    },
+    {
+      id: 4,
+      name: 'Match 4',
+      nextMatchId: 6,
+      tournamentRoundText: '1',
+      startTime: '2024-01-01',
+      state: 'SCHEDULED',
+      participants: [
+        { id: '7', resultText: null, isWinner: false, status: null, name: 'Grace' },
+        { id: '8', resultText: null, isWinner: false, status: null, name: 'Henry' }
+      ]
+    },
+    // Round 2 - Semifinals (2 matches)
+    {
+      id: 5,
+      name: 'Semi 1',
+      nextMatchId: 7,
       tournamentRoundText: '2',
       startTime: '2024-01-01',
       state: 'SCHEDULED',
-      participants: []
+      participants: [
+        { id: 'tbd1', resultText: null, isWinner: false, status: null, name: 'TBD' },
+        { id: 'tbd2', resultText: null, isWinner: false, status: null, name: 'TBD' }
+      ]
+    },
+    {
+      id: 6,
+      name: 'Semi 2',
+      nextMatchId: 7,
+      tournamentRoundText: '2',
+      startTime: '2024-01-01',
+      state: 'SCHEDULED',
+      participants: [
+        { id: 'tbd3', resultText: null, isWinner: false, status: null, name: 'TBD' },
+        { id: 'tbd4', resultText: null, isWinner: false, status: null, name: 'TBD' }
+      ]
+    },
+    // Final
+    {
+      id: 7,
+      name: 'Final',
+      nextMatchId: null,
+      tournamentRoundText: '3',
+      startTime: '2024-01-01',
+      state: 'SCHEDULED',
+      participants: [
+        { id: 'tbd5', resultText: null, isWinner: false, status: null, name: 'TBD' },
+        { id: 'tbd6', resultText: null, isWinner: false, status: null, name: 'TBD' }
+      ]
     }
   ];
 
@@ -132,6 +190,48 @@ export default function SingleEliminationTournament() {
     initializeTournament(dummyData);
   }, []);
 
+  // Pan functionality with global mouse events
+  const handleMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+    setDragStart({ x: e.clientX - panX, y: e.clientY - panY });
+  };
+
+  // Global mouse move handler
+  useEffect(() => {
+    const handleGlobalMouseMove = (e: MouseEvent) => {
+      if (isDragging) {
+        setPanX(e.clientX - dragStart.x);
+        setPanY(e.clientY - dragStart.y);
+      }
+    };
+
+    const handleGlobalMouseUp = () => {
+      setIsDragging(false);
+    };
+
+    if (isDragging) {
+      document.addEventListener('mousemove', handleGlobalMouseMove);
+      document.addEventListener('mouseup', handleGlobalMouseUp);
+    }
+
+    return () => {
+      document.removeEventListener('mousemove', handleGlobalMouseMove);
+      document.removeEventListener('mouseup', handleGlobalMouseUp);
+    };
+  }, [isDragging, dragStart]);
+
+  const resetPan = () => {
+    setPanX(0);
+    setPanY(0);
+  };
+
+  const fitToView = () => {
+    setZoomLevel(0.8);
+    setPanX(-200);
+    setPanY(-100);
+  };
+
 
   // Simple match component
   const CustomMatch = ({ match }: { match: GLootMatch }) => {
@@ -164,7 +264,7 @@ export default function SingleEliminationTournament() {
   };
 
   return (
-    <div className="p-4 max-w-full mx-auto min-h-screen">
+    <div className="p-4 w-full mx-auto min-h-screen">
       <h1 className="text-3xl font-bold mb-6">Single Elimination Tournament (G-Loot)</h1>
       
 
@@ -206,57 +306,110 @@ export default function SingleEliminationTournament() {
             </p>
           </div>
 
-          {/* Zoom Controls */}
-          <div style={{ margin: '10px 0', display: 'flex', gap: '10px', alignItems: 'center' }}>
-            <button 
-              onClick={() => setZoomLevel(prev => Math.max(0.5, prev - 0.1))}
-              style={{ padding: '5px 10px', border: '1px solid #ccc', cursor: 'pointer' }}
-            >
-              Zoom Out
-            </button>
-            <span>Zoom: {Math.round(zoomLevel * 100)}%</span>
-            <button 
-              onClick={() => setZoomLevel(prev => Math.min(2, prev + 0.1))}
-              style={{ padding: '5px 10px', border: '1px solid #ccc', cursor: 'pointer' }}
-            >
-              Zoom In
-            </button>
-            <button 
-              onClick={() => setZoomLevel(1)}
-              style={{ padding: '5px 10px', border: '1px solid #ccc', cursor: 'pointer' }}
-            >
-              Reset
-            </button>
+          {/* Zoom and Pan Controls */}
+          <div style={{ margin: '10px 0', display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
+              <button 
+                onClick={() => setZoomLevel(prev => Math.max(0.5, prev - 0.1))}
+                style={{ padding: '5px 10px', border: '1px solid #ccc', cursor: 'pointer' }}
+              >
+                Zoom Out
+              </button>
+              <span>Zoom: {Math.round(zoomLevel * 100)}%</span>
+              <button 
+                onClick={() => setZoomLevel(prev => Math.min(2, prev + 0.1))}
+                style={{ padding: '5px 10px', border: '1px solid #ccc', cursor: 'pointer' }}
+              >
+                Zoom In
+              </button>
+              <button 
+                onClick={() => setZoomLevel(1)}
+                style={{ padding: '5px 10px', border: '1px solid #ccc', cursor: 'pointer' }}
+              >
+                Reset Zoom
+              </button>
+            </div>
+            <div style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
+              <button 
+                onClick={() => setPanX(prev => prev - 50)}
+                style={{ padding: '5px 10px', border: '1px solid #ccc', cursor: 'pointer' }}
+              >
+                ← Pan Left
+              </button>
+              <button 
+                onClick={() => setPanX(prev => prev + 50)}
+                style={{ padding: '5px 10px', border: '1px solid #ccc', cursor: 'pointer' }}
+              >
+                Pan Right →
+              </button>
+              <button 
+                onClick={() => setPanY(prev => prev - 50)}
+                style={{ padding: '5px 10px', border: '1px solid #ccc', cursor: 'pointer' }}
+              >
+                ↑ Pan Up
+              </button>
+              <button 
+                onClick={() => setPanY(prev => prev + 50)}
+                style={{ padding: '5px 10px', border: '1px solid #ccc', cursor: 'pointer' }}
+              >
+                ↓ Pan Down
+              </button>
+              <button 
+                onClick={resetPan}
+                style={{ padding: '5px 10px', border: '1px solid #ccc', cursor: 'pointer' }}
+              >
+                Reset Pan
+              </button>
+            </div>
+            <div style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
+              <button 
+                onClick={fitToView}
+                style={{ padding: '5px 10px', border: '1px solid #007bff', backgroundColor: '#007bff', color: 'white', cursor: 'pointer' }}
+              >
+                Fit to View
+              </button>
+            </div>
           </div>
 
           {/* G-Loot Tournament Bracket */}
-          <div style={{ 
+          <div className="w-full overflow-hidden" style={{ 
             border: '1px solid #000', 
-            padding: '20px', 
+            padding: '10px', 
             margin: '20px 0',
-            overflow: 'auto',
-            maxHeight: '80vh'
-          }}>
-            <div style={{ 
-              transform: `scale(${zoomLevel})`,
-              transformOrigin: 'top left',
-              width: `${100 / zoomLevel}%`
-            }}>
-              <SingleEliminationBracket
-                matches={matches}
-                matchComponent={CustomMatch}
-                svgWrapper={({ children, ...props }) => (
-                  <SVGViewer 
-                    width={1200} 
-                    height={600} 
-                    background="white"
-                    {...props}
-                  >
-                    {children}
-                  </SVGViewer>
-                )}
-              />
-            </div>
+            height: '70vh',
+            minHeight: '500px',
+            cursor: isDragging ? 'grabbing' : 'grab',
+            position: 'relative',
+            userSelect: 'none'
+          }}
+          onMouseDown={handleMouseDown}
+          >
+            {isClient && (
+              <div style={{ 
+                transform: `scale(${zoomLevel}) translate(${panX}px, ${panY}px)`,
+                transformOrigin: 'top left',
+                width: '2000px',
+                height: '800px',
+                position: 'absolute',
+                top: '10px',
+                left: '10px'
+              }}>
+                <SingleEliminationBracket
+                  matches={matches}
+                  matchComponent={CustomMatch}
+                  svgWrapper={({ children, ...props }) => (
+                    <SVGViewer 
+                      width={2000} 
+                      height={800} 
+                      background="white"
+                      {...props}
+                    >
+                      {children}
+                    </SVGViewer>
+                  )}
+                />
+              </div>
+            )}
           </div>
 
           {/* Match Results Summary */}
@@ -285,7 +438,7 @@ export default function SingleEliminationTournament() {
               ))}
             </div>
           </div>
-        </div>
+        </div> 
       )}
 
     </div>

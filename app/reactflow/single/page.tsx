@@ -51,7 +51,7 @@ const getLayoutedElements = (nodes: any[], edges: any[], direction = "LR") => {
 }
 
 const TournamentBracket = () => {
-  const [tournamentSize, setTournamentSize] = useState<'small' | 'medium' | 'large'>('large')
+  const [tournamentSize, setTournamentSize] = useState<'small' | 'medium' | 'large'>('small')
   const reactFlowInstance = useRef<any>(null)
 
   // Generate nodes and edges based on selected tournament size
